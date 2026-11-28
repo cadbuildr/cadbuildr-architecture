@@ -1,0 +1,39 @@
+[project]
+name = "cadbuildr-architecture"
+version = "0.1.0"
+description = "Buildings as code: grids and levels, layered walls with IRC stud framing, doors and windows, stairs, slabs and footings, columns and beams, roofs, guards, rooms and floor plans, with building-code checks"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10.0,<4.0.0"
+authors = [
+    {name = "CADbuildr Team"},
+]
+dependencies = [
+    "cadbuildr-foundation>=0.3.0,<0.4.0",
+    "numpy>=2.2.6,<3.0.0",
+]
+
+# Library discovery (cadbuildr.foundation.library): id = import root.
+[project.entry-points."cadbuildr.libraries"]
+architecture = "cadbuildr.architecture"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "cadbuildr",
+]
+
+[build-system]
+requires = [
+    "hatchling>=1.27.0",
+]
+build-backend = "hatchling.build"
