@@ -1,8 +1,6 @@
 name: python
 
-# Tests for cadbuildr-architecture as a standalone repository. CADbuildr dependencies
-# install from their public repositories until their releases are on PyPI
-# (temporary: switch to plain PyPI pins once they are published).
+# Tests for cadbuildr-architecture. Dependencies install from PyPI, or from a git tag set in [tool.uv.sources].
 
 on:
   push:
@@ -26,10 +24,7 @@ jobs:
         uses: astral-sh/setup-uv@v6
       - name: Set up Python
         run: uv python install ${{ matrix.python-version }}
-      - name: Create the environment
-        run: |
-          uv venv --python ${{ matrix.python-version }}
-          uv pip install --no-deps "cadbuildr-foundation @ git+https://github.com/cadbuildr/foundation@master"
-          uv pip install -e . "pytest>=8"
+      - name: Install the package, its extras and test deps
+        run: uv sync --python ${{ matrix.python-version }} --all-extras --dev
       - name: Test
         run: uv run --no-sync pytest -q

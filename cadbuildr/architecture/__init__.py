@@ -1,26 +1,145 @@
-"""cadbuildr-architecture: buildings as code.
+"""Buildings as code: walls with door / window openings, slabs, stairs,
+gable / hip / mansard / skillion / butterfly / flat roofs with
+covering minimum-pitch checks, wall layer stacks, stacked storeys with a room program, and
+SVG floor plans at 1:100, built to a jurisdiction's code profile
+(``code="IBC" | "IRC" | "UK" | "DE"``, see ``codes``).
 
-Grids and levels (:mod:`.grid`), layered walls with a framed stud core and
-hosted openings (:mod:`.walls`, :mod:`.framing`), doors and windows
-(:mod:`.openings`), stairs (:mod:`.stairs`), slabs, footings, columns and
-beams (:mod:`.structure`), floor decks (:mod:`.floors`), roofs
-(:mod:`.roofs`), guards (:mod:`.guards`), rooms and floor plans
-(:mod:`.rooms`) and a demo house (:mod:`.building`).
-
-Everything is placed with ``ground`` / ``connect`` through the interfaces in
-:mod:`.interfaces`; building-code checks (IRC R602, R311.7, R312, R310,
-R304/R305, R403, R506, R802, R905; DIN 18065 / UK ADK options) run from
-``__checks__`` and show in ``check()`` and ``show_dag(...)["checks"]``.
-Every length input takes millimetres or a string with units
-(``"6'8\\""``, ``"2.4 m"``): see :mod:`.units`.
+``Building(width, depth, storeys, roof, rooms, openings)`` places every
+element with anchors + ``connect``; ``building.floor_plan_svg(storey)``
+draws the plan from the same data.
 """
 
-LIBRARY_ID = "architecture"
-
-from . import interfaces  # noqa: F401,E402  (registers the mate rules)
-from .building import DemoHouse  # noqa: E402
-from .errors import (  # noqa: E402
+from . import (
+    cladding,
+    codes,
+    containers,
+    drawings,
+    fitout,
+    roofs,
+    sheds,
+    standards,
+    units,
+    walls,
+)
+from .building import FACADES, ROOFS, Building, Room, default_openings, layout_rooms
+from .codes import (
+    DEFAULT_CODE,
+    CodeError,
+    Finding,
+    FlightPlan,
+    UnknownCodeValue,
+    door_size,
+    stair_rule,
+    stair_steps,
+)
+from .containers import ContainerOpening, ContainerShell
+from .elements import (
     ArchitectureError,
+    Door,
+    GableRoof,
+    Glazing,
+    Opening,
+    SkillionRoof,
+    Slab,
+    Wall,
+    Window,
+    door_opening,
+)
+from .roofs import (
+    COVERINGS,
+    ButterflyRoof,
+    FlatRoof,
+    HipRoof,
+    MansardRoof,
+    Parapet,
+    check_covering,
+    covering_rule,
+)
+from .stairs import Guard, Handrail, Stair
+from .walls import WALL_STACKS, Layer, WallStack, pick_member, wall_stack
+from .plan import floor_plan_svg
+from .units import (
+    AccessibleBathroom,
+    BathroomTemplate,
+    UnitPlan,
+    UnitType,
+    bathroom_template,
+)
+
+LIBRARY_ID = "architecture"
+LIBRARY_NAME = "Architecture"
+LIBRARY_TAB = "Architecture"
+
+__all__ = [
+    "cladding",
+    "fitout",
+    "drawings",
+    "ContainerOpening",
+    "ContainerShell",
+    "containers",
+    "sheds",
+    "COVERINGS",
+    "ButterflyRoof",
+    "FlatRoof",
+    "HipRoof",
+    "MansardRoof",
+    "Parapet",
+    "check_covering",
+    "covering_rule",
+    "roofs",
+    "WALL_STACKS",
+    "Layer",
+    "WallStack",
+    "pick_member",
+    "wall_stack",
+    "walls",
+    "AccessibleBathroom",
+    "BathroomTemplate",
+    "UnitPlan",
+    "UnitType",
+    "bathroom_template",
+    "units",
+    "ArchitectureError",
+    "Building",
+    "CodeError",
+    "DEFAULT_CODE",
+    "Door",
+    "Finding",
+    "FlightPlan",
+    "Guard",
+    "Handrail",
+    "UnknownCodeValue",
+    "codes",
+    "door_opening",
+    "door_size",
+    "stair_rule",
+    "FACADES",
+    "GableRoof",
+    "Glazing",
+    "Opening",
+    "ROOFS",
+    "Room",
+    "SkillionRoof",
+    "Slab",
+    "Stair",
+    "Wall",
+    "Window",
+    "default_openings",
+    "floor_plan_svg",
+    "layout_rooms",
+    "stair_steps",
+    "standards",
+]
+
+# Framed construction elements: the cadbuildr-architecture 0.1.0 API (studs,
+# real doors and windows, rafters, grids, slabs, footings, columns, beams).
+# Names the building-level API above already uses (Door, Window, Wall, Slab,
+# Stair, Handrail, Guard, Opening, Room, GableInfill, door_size,
+# ArchitectureError) stay in construction only:
+# from cadbuildr.architecture.construction import Door.
+from . import construction  # noqa: E402
+from .construction import (  # noqa: E402
+    DemoHouse,
     GridError,
     HeaderSizingError,
     InvalidDimension,
@@ -30,18 +149,18 @@ from .errors import (  # noqa: E402
     StairGeometryError,
     UnknownCode,
     UnknownSize,
-)
-from .floors import FloorDeck, Subfloor  # noqa: E402
-from .framing import (
+    FloorDeck,
+    Subfloor,
     FramedOpening,
     FramingMember,
     HeaderSpacer,
     StudFrame,
     stud_positions,
-)  # noqa: E402
-from .grid import Grid, GridDatum, Levels  # noqa: E402
-from .guards import Guard, baluster_layout, guard_required  # noqa: E402
-from .interfaces import (  # noqa: E402
+    Grid,
+    GridDatum,
+    Levels,
+    baluster_layout,
+    guard_required,
     BeamEnd,
     FloorEdge,
     FloorSeat,
@@ -68,37 +187,24 @@ from .interfaces import (  # noqa: E402
     WallFace,
     WallSeat,
     WallTop,
-)
-from .openings import (
-    Door,
     DoorFrame,
     DoorLeaf,
     GlazingUnit,
     Sash,
-    Window,
     WindowFrame,
-    door_size,
     window_size,
-)  # noqa: E402
-from .roofs import (
-    GableInfill,
     Rafter,
     Roof,
     RoofSheathing,
     rafter_profile,
-)  # noqa: E402
-from .rooms import FloorPlan, Room, gable_ceiling  # noqa: E402
-from .stairs import (
-    Handrail,
+    FloorPlan,
+    gable_ceiling,
     Landing,
-    Stair,
     StairFlight,
     StairLayout,
     Stringer,
     Tread,
     stair_layout,
-)  # noqa: E402
-from .standards import (  # noqa: E402
     DOOR_SIZES,
     GUARD_CODES,
     LUMBER,
@@ -109,16 +215,11 @@ from .standards import (  # noqa: E402
     header_for,
     lumber,
     max_stud_spacing,
-)
-from .structure import (
     Beam,
     Column,
     PadFooting,
     PostAndBeamBay,
-    Slab,
     StripFooting,
-)  # noqa: E402
-from .units import (
     FOOT,
     INCH,
     ft,
@@ -127,14 +228,105 @@ from .units import (
     length,
     pitch_ratio,
     preset,
-)  # noqa: E402
-from .walls import (
     WALL_TYPES,
-    Opening,
-    Wall,
     WallLayer,
     WallLayerSlab,
     wall_type,
-)  # noqa: E402
+)
 
-__all__ = [name for name in dir() if not name.startswith("_")]
+__all__ += [
+    "construction",
+    "DemoHouse",
+    "GridError",
+    "HeaderSizingError",
+    "InvalidDimension",
+    "LayoutError",
+    "OpeningError",
+    "RoofGeometryError",
+    "StairGeometryError",
+    "UnknownCode",
+    "UnknownSize",
+    "FloorDeck",
+    "Subfloor",
+    "FramedOpening",
+    "FramingMember",
+    "HeaderSpacer",
+    "StudFrame",
+    "stud_positions",
+    "Grid",
+    "GridDatum",
+    "Levels",
+    "baluster_layout",
+    "guard_required",
+    "BeamEnd",
+    "FloorEdge",
+    "FloorSeat",
+    "FramingEnd",
+    "FramingSeat",
+    "GridNode",
+    "GridPoint",
+    "GuardFoot",
+    "HingeJamb",
+    "HingeLeaf",
+    "LayerInner",
+    "LayerOuter",
+    "OpeningUnit",
+    "PlateBearing",
+    "RoughOpening",
+    "SashRunner",
+    "SashTrack",
+    "StairFoot",
+    "StairHead",
+    "SupportBase",
+    "SupportTop",
+    "WallBase",
+    "WallEnd",
+    "WallFace",
+    "WallSeat",
+    "WallTop",
+    "DoorFrame",
+    "DoorLeaf",
+    "GlazingUnit",
+    "Sash",
+    "WindowFrame",
+    "window_size",
+    "Rafter",
+    "Roof",
+    "RoofSheathing",
+    "rafter_profile",
+    "FloorPlan",
+    "gable_ceiling",
+    "Landing",
+    "StairFlight",
+    "StairLayout",
+    "Stringer",
+    "Tread",
+    "stair_layout",
+    "DOOR_SIZES",
+    "GUARD_CODES",
+    "LUMBER",
+    "SECTIONS",
+    "STAIR_CODES",
+    "STUD_SPACINGS",
+    "WINDOW_SIZES",
+    "header_for",
+    "lumber",
+    "max_stud_spacing",
+    "Beam",
+    "Column",
+    "PadFooting",
+    "PostAndBeamBay",
+    "StripFooting",
+    "FOOT",
+    "INCH",
+    "ft",
+    "ft_in",
+    "inch",
+    "length",
+    "pitch_ratio",
+    "preset",
+    "WALL_TYPES",
+    "WallLayer",
+    "WallLayerSlab",
+    "wall_type",
+]

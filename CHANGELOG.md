@@ -4,6 +4,44 @@ All notable changes to `cadbuildr-architecture` are listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-10
+
+0.2.0 adds the building level (whole buildings to a code profile, drawings,
+containers, sheds) and structural timber and steel on top of the 0.1.0
+elements, which move to `cadbuildr.architecture.construction`. Needs
+`cadbuildr-foundation>=0.4.1`; the `[analysis]` extra needs
+`cadbuildr-analysis>=0.1.0`.
+
+### Added
+
+- Building level: `Building` (storeys, room programme or NDSS dwelling units,
+  stair core, corridor, code profiles IBC / IRC / UK / DE), `codes`
+  (`stair_steps`, `door_size`, `check_stair`), hip / mansard / butterfly /
+  flat roofs with covering checks, wall layer stacks and span tables, ISO
+  container shells and the blocks that compose them into homes (stacking,
+  lining, glazing, fit-out, piers, monopitch roof), steel portal-frame shed blocks, SVG
+  floor plans, elevations,
+  sections and permit-set sheets.
+- `cadbuildr.architecture.timber` (structural timber) and
+  `cadbuildr.architecture.steel` (structural steel), behind the new
+  `[analysis]` extra (`cadbuildr-analysis`).
+
+### Changed
+
+- Everything in 0.1.0 now lives in `cadbuildr.architecture.construction`.
+  Most names are still re-exported from `cadbuildr.architecture`. At the top
+  level these names now mean the building-level classes, so import them from
+  `construction` for the 0.1.0 behaviour: `Door`, `Window`, `Wall`, `Slab`,
+  `Stair`, `Handrail`, `Guard`, `Opening`, `Room`, `GableInfill`, `door_size`.
+- One `ArchitectureError` base for the whole library; the 0.1.0 errors
+  (`InvalidDimension`, `UnknownSize`, ...) subclass it.
+
+### Removed
+
+- The 0.1.0 module paths `cadbuildr.architecture.framing`, `.floors`, `.grid`,
+  `.guards`, `.interfaces`, `.openings`, `.rooms`, `.structure` and `.errors`:
+  import the same names from `cadbuildr.architecture.construction`.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

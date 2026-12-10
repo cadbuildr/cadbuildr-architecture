@@ -1,25 +1,38 @@
 [project]
 name = "cadbuildr-architecture"
-version = "0.1.0"
-description = "Buildings as code: grids and levels, layered walls with IRC stud framing, doors and windows, stairs, slabs and footings, columns and beams, roofs, guards, rooms and floor plans, with building-code checks"
+version = "0.2.0"
+description = "Buildings as code for CADbuildr: storeys, rooms and floor plans, walls with openings, roofs, stairs, dwelling units, containers and sheds, permit-set drawings and code checks (IBC/IRC/UK/DE); framed construction elements (studs, doors, windows, rafters, grids, slabs, footings); structural timber and steel with screening checks"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
 authors = [
     {name = "CADbuildr Team"},
 ]
 dependencies = [
-    "cadbuildr-foundation>=0.3.0,<0.4.0",
+    "cadbuildr-foundation>=0.4.1,<0.5.0",
     "numpy>=2.2.6,<3.0.0",
+]
+
+# cadbuildr.architecture.timber and .steel build their analysis models with
+# cadbuildr-analysis and its OpenSees solver (free for research, education and
+# internal use only). The rest of the library does not need it.
+[project.optional-dependencies]
+analysis = [
+    "cadbuildr-analysis[opensees]>=0.1.0,<0.2.0",
 ]
 
 # Library discovery (cadbuildr.foundation.library): id = import root.
 [project.entry-points."cadbuildr.libraries"]
 architecture = "cadbuildr.architecture"
+"architecture.construction" = "cadbuildr.architecture.construction"
+"architecture.timber" = "cadbuildr.architecture.timber"
+"architecture.steel" = "cadbuildr.architecture.steel"
 
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "cadbuildr-analysis>=0.1.0,<0.2.0",
+    "openseespy>=3.7.1.2,<4.0.0; python_version >= '3.12'",
 ]
 
 [tool.pytest.ini_options]
@@ -37,3 +50,7 @@ requires = [
     "hatchling>=1.27.0",
 ]
 build-backend = "hatchling.build"
+
+[tool.uv.sources]
+cadbuildr-analysis = { git = "https://github.com/cadbuildr/cadbuildr-analysis", tag = "v0.1.0" }
+cadbuildr-foundation = { git = "https://github.com/cadbuildr/foundation", tag = "v0.4.1" }
